@@ -1,0 +1,318 @@
+{
+  "labels": [
+    "Cerah",
+    "Berawan",
+    "Hujan Ringan",
+    "Hujan Lebat"
+  ],
+  "features": [
+    "temperature_2m",
+    "relative_humidity_2m",
+    "wind_speed_10m",
+    "cloud_cover",
+    "hour",
+    "month"
+  ],
+  "best_model": "random_forest",
+  "best_model_name": "Random Forest",
+  "dataset": {
+    "source": "Open-Meteo Historical Weather API (Malang)",
+    "coordinates": {
+      "lat": -7.9797,
+      "lon": 112.6304
+    },
+    "date_range": "2023-01-01 to 2026-12-06",
+    "total_rows": 34464,
+    "train_rows": 27571,
+    "test_rows": 6893,
+    "split_strategy": "Chronological 80/20 (no temporal leakage)",
+    "class_distribution": {
+      "Cerah": 7863,
+      "Berawan": 16458,
+      "Hujan Ringan": 9079,
+      "Hujan Lebat": 1064
+    }
+  },
+  "models": [
+    {
+      "key": "logistic_regression",
+      "name": "Logistic Regression",
+      "role": "Linear baseline",
+      "file": "logistic_regression.joblib",
+      "accuracy": 0.7062,
+      "macro_precision": 0.5553,
+      "macro_recall": 0.6107,
+      "macro_f1": 0.5283,
+      "confusion_matrix": [
+        [
+          2519,
+          4,
+          17,
+          0
+        ],
+        [
+          63,
+          1941,
+          458,
+          404
+        ],
+        [
+          149,
+          370,
+          359,
+          514
+        ],
+        [
+          1,
+          14,
+          31,
+          49
+        ]
+      ]
+    },
+    {
+      "key": "decision_tree",
+      "name": "Decision Tree",
+      "role": "Tree baseline",
+      "file": "decision_tree.joblib",
+      "accuracy": 0.8294,
+      "macro_precision": 0.6452,
+      "macro_recall": 0.6202,
+      "macro_f1": 0.6285,
+      "confusion_matrix": [
+        [
+          2481,
+          0,
+          59,
+          0
+        ],
+        [
+          0,
+          2513,
+          349,
+          4
+        ],
+        [
+          130,
+          512,
+          712,
+          38
+        ],
+        [
+          0,
+          4,
+          80,
+          11
+        ]
+      ]
+    },
+    {
+      "key": "random_forest",
+      "name": "Random Forest",
+      "role": "Bagging ensemble",
+      "file": "random_forest.joblib",
+      "accuracy": 0.843,
+      "macro_precision": 0.6753,
+      "macro_recall": 0.7186,
+      "macro_f1": 0.6853,
+      "confusion_matrix": [
+        [
+          2534,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          2513,
+          340,
+          13
+        ],
+        [
+          148,
+          399,
+          718,
+          127
+        ],
+        [
+          0,
+          4,
+          45,
+          46
+        ]
+      ]
+    },
+    {
+      "key": "hist_gradient_boosting",
+      "name": "HistGradientBoosting",
+      "role": "Boosting ensemble",
+      "file": "hist_gradient_boosting.joblib",
+      "accuracy": 0.8327,
+      "macro_precision": 0.6649,
+      "macro_recall": 0.7567,
+      "macro_f1": 0.677,
+      "confusion_matrix": [
+        [
+          2531,
+          0,
+          9,
+          0
+        ],
+        [
+          0,
+          2496,
+          346,
+          24
+        ],
+        [
+          149,
+          388,
+          647,
+          208
+        ],
+        [
+          0,
+          2,
+          27,
+          66
+        ]
+      ]
+    }
+  ],
+  "logistic_regression": {
+    "accuracy": 0.7062,
+    "macro_precision": 0.5553,
+    "macro_recall": 0.6107,
+    "macro_f1": 0.5283,
+    "confusion_matrix": [
+      [
+        2519,
+        4,
+        17,
+        0
+      ],
+      [
+        63,
+        1941,
+        458,
+        404
+      ],
+      [
+        149,
+        370,
+        359,
+        514
+      ],
+      [
+        1,
+        14,
+        31,
+        49
+      ]
+    ]
+  },
+  "decision_tree": {
+    "accuracy": 0.8294,
+    "macro_precision": 0.6452,
+    "macro_recall": 0.6202,
+    "macro_f1": 0.6285,
+    "confusion_matrix": [
+      [
+        2481,
+        0,
+        59,
+        0
+      ],
+      [
+        0,
+        2513,
+        349,
+        4
+      ],
+      [
+        130,
+        512,
+        712,
+        38
+      ],
+      [
+        0,
+        4,
+        80,
+        11
+      ]
+    ]
+  },
+  "random_forest": {
+    "accuracy": 0.843,
+    "macro_precision": 0.6753,
+    "macro_recall": 0.7186,
+    "macro_f1": 0.6853,
+    "confusion_matrix": [
+      [
+        2534,
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        2513,
+        340,
+        13
+      ],
+      [
+        148,
+        399,
+        718,
+        127
+      ],
+      [
+        0,
+        4,
+        45,
+        46
+      ]
+    ]
+  },
+  "hist_gradient_boosting": {
+    "accuracy": 0.8327,
+    "macro_precision": 0.6649,
+    "macro_recall": 0.7567,
+    "macro_f1": 0.677,
+    "confusion_matrix": [
+      [
+        2531,
+        0,
+        9,
+        0
+      ],
+      [
+        0,
+        2496,
+        346,
+        24
+      ],
+      [
+        149,
+        388,
+        647,
+        208
+      ],
+      [
+        0,
+        2,
+        27,
+        66
+      ]
+    ]
+  },
+  "feature_importances": {
+    "temperature_2m": 0.1174,
+    "relative_humidity_2m": 0.1297,
+    "wind_speed_10m": 0.1019,
+    "cloud_cover": 0.3993,
+    "hour": 0.1631,
+    "month": 0.0885
+  }
+}

@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>malang.weather | Malang Weather Intelligence System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-hover: #18181b;
+      --hairline: #27272a;
+      --control-border: #666670;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --text-meta: #94949e;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-text: #818cf8;
+      --accent-soft: #a5b4fc;
+      --emerald: #34d399;
+      --danger-bg: #1c0f12;
+      --danger-border: #7f1d1d;
+      --danger-text: #fca5a5;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Base-layer interaction affordances (R-39, R-32) */
+    a[href],
+    button:not(:disabled),
+    select:not(:disabled),
+    input[type="range"]:not(:disabled),
+    label[for],
+    [role="tab"]:not(:disabled) {
+      cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0.75rem;
+      z-index: 50;
+      padding: 0.625rem 1rem;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: var(--radius);
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      left: 1rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 60rem;
+      margin: 0 auto;
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+
+    /* Header: solid matte bar, zero blur (R-10), mobile reflow (R-03) */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--bg);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 3.25rem;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .brand-sep {
+      color: var(--hairline);
+      user-select: none;
+    }
+
+    .api-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background-color: var(--text-muted);
+    }
+
+    .status-dot.online {
+      background-color: var(--emerald);
+    }
+
+    .status-dot.offline {
+      background-color: var(--danger-text);
+    }
+
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--hairline);
+      margin-left: -1.25rem;
+      margin-right: -1.25rem;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      min-height: 44px;
+      padding: 0 0.75rem;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn:active {
+      color: var(--accent-soft);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--text);
+      border-bottom-color: var(--accent-text);
+    }
+
+    @media (min-width: 640px) {
+      .header-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 3.5rem;
+      }
+
+      .brand-row {
+        min-height: 3.5rem;
+      }
+
+      .tab-nav {
+        display: flex;
+        align-items: stretch;
+        gap: 0.25rem;
+        border-top: 0;
+        margin: 0;
+      }
+
+      .tab-btn {
+        min-height: 3.5rem;
+        padding: 0 0.875rem;
+      }
+    }
+
+    /* Main workspace */
+    main {
+      flex: 1;
+      padding-top: 1.75rem;
+      padding-bottom: 3rem;
+    }
+
+    @media (min-width: 640px) {
+      main {
+        padding-top: 2.25rem;
+      }
+    }
+
+    .view-head {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    @media (min-width: 640px) {
+      .view-head {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+    }
+
+    .view-title {
+      margin: 0;
+      font-size: clamp(1.125rem, 2.2vw, 1.375rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .view-subtitle {
+      margin: 0.25rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Native controls: >= 44px touch targets & >= 3:1 borders */
+    .control-select {
+      min-height: 44px;
+      padding: 0 2rem 0 0.75rem;
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--control-border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      max-width: 100%;
+    }
+
+    .control-select:hover:not(:disabled) {
+      background-color: var(--surface-hover);
+      border-color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 0.9rem;
+      border-radius: var(--radius);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border: 1px solid var(--control-border);
+      background-color: var(--surface);
+      color: var(--text);
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--surface-hover);
+      border-color: var(--text-muted);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+      background-color: #202024;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      background-color: #3730a3;
+    }
+
+    .btn-toggle[aria-pressed="true"] {
+      background-color: var(--surface-hover);
+      border-color: var(--accent-text);
+      color: var(--accent-soft);
+    }
+
+    /* Alert / Error Banner (R-27) */
+    .error-banner {
+      margin-top: 1.25rem;
+      padding: 0.875rem 1rem;
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius);
+      color: var(--danger-text);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    /* Tab Panels */
+    .panel {
+      padding-top: 1.5rem;
+    }
+
+    /* Overview: Lean hairline-divided split comparison + flat telemetry strip (R-14, R-06, R-09) */
+    .comparison-strip {
+      display: grid;
+      grid-template-columns: 1fr;
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+    }
+
+    .comparison-pane {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    .comparison-pane + .comparison-pane {
+      border-top: 1px solid var(--hairline);
+    }
+
+    @media (min-width: 720px) {
+      .comparison-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .comparison-pane {
+        padding: 1.5rem;
+      }
+
+      .comparison-pane + .comparison-pane {
+        border-top: 0;
+        border-left: 1px solid var(--hairline);
+      }
+    }
+
+    .pane-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .section-label {
+      margin: 0;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .inline-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-meta);
+      white-space: nowrap;
+    }
+
+    .inline-tag.live {
+      color: var(--emerald);
+    }
+
+    .inline-tag.confidence {
+      color: var(--accent-soft);
+    }
+
+    .forecast-value {
+      font-size: clamp(1.5rem, 3vw, 1.875rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .forecast-value.ai {
+      color: var(--accent-text);
+    }
+
+    .forecast-sub {
+      margin-top: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .pane-foot {
+      padding-top: 0.875rem;
+      border-top: 1px solid var(--hairline);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-meta);
+    }
+
+    .prob-inline-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .prob-inline-list li {
+      color: var(--text-muted);
+    }
+
+    .prob-inline-list strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* Flat hairline telemetry strip instead of 4 separate stat cards */
+    .telemetry-strip {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .telemetry-cell {
+      padding: 1rem 0.75rem;
+      min-width: 0;
+    }
+
+    .telemetry-cell:nth-child(even) {
+      border-left: 1px solid var(--hairline);
+    }
+
+    .telemetry-cell:nth-child(n + 3) {
+      border-top: 1px solid var(--hairline);
+    }
+
+    @media (min-width: 640px) {
+      .telemetry-strip {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .telemetry-cell {
+        padding: 1rem 1.25rem;
+      }
+
+      .telemetry-cell:first-child {
+        padding-left: 0;
+      }
+
+      .telemetry-cell:nth-child(n + 2) {
+        border-left: 1px solid var(--hairline);
+        border-top: 0;
+      }
+    }
+
+    .telemetry-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-value {
+      margin-top: 0.25rem;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Simulator: Lean hairline workspace */
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    @media (min-width: 768px) {
+      .sim-grid {
+        grid-template-columns: 1.35fr 1fr;
+      }
+    }
+
+    .sim-form {
+      padding: 1.5rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      min-width: 0;
+    }
+
+    @media (min-width: 768px) {
+      .sim-form {
+        padding: 1.5rem 2rem 1.5rem 0;
+      }
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem 1.5rem;
+    }
+
+    @media (min-width: 540px) {
+      .slider-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.45rem;
+      font-size: 0.8125rem;
+    }
+
+    .field-head label {
+      color: var(--text-muted);
+    }
+
+    .field-val {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 36px;
+      margin: 0;
+      accent-color: var(--accent-text);
+      background: transparent;
+    }
+
+    .sim-output {
+      padding: 1.5rem 0;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.5rem;
+      min-width: 0;
+    }
+
+    @media (min-width: 768px) {
+      .sim-output {
+        border-top: 0;
+        border-left: 1px solid var(--hairline);
+        padding: 1.5rem 0 1.5rem 2rem;
+      }
+    }
+
+    .bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .bar-row-head {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.3rem;
+    }
+
+    .bar-row-name {
+      color: var(--text);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 5px;
+      background-color: var(--surface-hover);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background-color: var(--accent-text);
+      border-radius: 3px;
+    }
+
+    .bar-fill.emerald {
+      background-color: var(--emerald);
+    }
+
+    /* Metrics: Flat hairline table + split analysis */
+    .table-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      min-width: 34rem;
+    }
+
+    .data-table th {
+      padding: 0.75rem 0.75rem;
+      font-weight: 500;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .data-table td {
+      padding: 0.875rem 0.75rem;
+      color: var(--text);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .data-table th:first-child,
+    .data-table td:first-child {
+      padding-left: 0;
+    }
+
+    .data-table th:last-child,
+    .data-table td:last-child {
+      padding-right: 0;
+    }
+
+    .row-highlight {
+      background-color: rgba(79, 70, 229, 0.08);
+    }
+
+    .text-accent {
+      color: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .text-emerald {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    .metrics-lower {
+      margin-top: 2rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    @media (min-width: 860px) {
+      .metrics-lower {
+        grid-template-columns: 1.35fr 1fr;
+        gap: 0;
+      }
+
+      .metrics-col-left {
+        padding-right: 2rem;
+      }
+
+      .metrics-col-right {
+        padding-left: 2rem;
+        border-left: 1px solid var(--hairline);
+      }
+    }
+
+    .metrics-col-left,
+    .metrics-col-right {
+      min-width: 0;
+    }
+
+    .cm-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .cm-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      min-width: 24rem;
+    }
+
+    .cm-table th {
+      padding: 0.55rem 0.5rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .cm-table th:first-child,
+    .cm-table td:first-child {
+      text-align: left;
+      padding-left: 0;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .cm-table td.cm-cell {
+      padding: 0.7rem 0.5rem;
+      border: 1px solid var(--hairline);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      margin: 0.75rem 0 0;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .summary-row dt {
+      color: var(--text-muted);
+    }
+
+    .summary-row dd {
+      margin: 0;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .fi-block {
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--hairline);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--hairline);
+      padding: 1.25rem 0;
+      margin-top: auto;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    @media (min-width: 640px) {
+      .footer-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-row">
+        <div class="brand-group">
+          <span class="brand-name">malang.weather</span>
+          <span class="brand-sep" aria-hidden="true">/</span>
+          <div id="api-status" class="api-status" aria-live="polite">
+            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">BMKG API: Checking...</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="Dashboard sections">
+        <button type="button" role="tab" id="tab-btn-overview" data-tab="overview" aria-selected="true" aria-controls="tab-overview" tabindex="0" class="tab-btn">Overview</button>
+        <button type="button" role="tab" id="tab-btn-simulator" data-tab="simulator" aria-selected="false" aria-controls="tab-simulator" tabindex="-1" class="tab-btn">Simulator</button>
+        <button type="button" role="tab" id="tab-btn-metrics" data-tab="metrics" aria-selected="false" aria-controls="tab-metrics" tabindex="-1" class="tab-btn">Metrics</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="main-content" class="container">
+    <div class="view-head">
+      <div>
+        <h1 id="view-title" class="view-title">Live Malang Weather Intelligence</h1>
+        <p id="view-subtitle" class="view-subtitle">Comparing official BMKG forecasts with our Random Forest classifier.</p>
+      </div>
+
+      <!-- Overview controls (visible only on Overview tab) -->
+      <div id="overview-controls" class="controls-row">
+        <label for="location-select" class="sr-only">Select Malang area</label>
+        <select id="location-select" class="control-select">
+          <option value="35.73.05.1002">Lowokwaru, Kota Malang</option>
+        </select>
+        <button type="button" id="refresh-btn" class="btn mono">Refresh</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" role="tabpanel" aria-labelledby="tab-btn-overview" class="panel">
+      <div id="live-error" class="error-banner hidden" role="alert">
+        <span id="live-error-text"></span>
+        <button type="button" id="live-retry-btn" class="btn mono">Retry</button>
+      </div>
+
+      <div class="comparison-strip" aria-live="polite">
+        <div class="comparison-pane">
+          <div class="pane-top">
+            <h2 class="section-label">BMKG Official Forecast</h2>
+            <span id="bmkg-live-tag" class="inline-tag live">Live</span>
+          </div>
+          <div>
+            <div id="bmkg-desc" class="forecast-value">Loading...</div>
+            <div id="bmkg-sub" class="forecast-sub">Fetching latest observation...</div>
+          </div>
+          <div id="bmkg-meta" class="pane-foot">Area: waiting for BMKG response</div>
+        </div>
+
+        <div class="comparison-pane">
+          <div class="pane-top">
+            <h2 class="section-label">AI Model Prediction</h2>
+            <span id="ai-confidence-tag" class="inline-tag confidence">Confidence: -</span>
+          </div>
+          <div>
+            <div id="ai-pred" class="forecast-value ai">Running...</div>
+            <div class="forecast-sub">RandomForestClassifier (balanced)</div>
+          </div>
+          <div class="pane-foot">
+            <ul id="ai-probs-mini" class="prob-inline-list">
+              <li>Waiting for inference...</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="telemetry-strip" aria-label="Current weather parameters">
+        <div class="telemetry-cell">
+          <div class="telemetry-label">Temperature</div>
+          <div id="stat-temp" class="telemetry-value">-</div>
+        </div>
+        <div class="telemetry-cell">
+          <div class="telemetry-label">Humidity</div>
+          <div id="stat-humidity" class="telemetry-value">-</div>
+        </div>
+        <div class="telemetry-cell">
+          <div class="telemetry-label">Wind speed</div>
+          <div id="stat-wind" class="telemetry-value">-</div>
+        </div>
+        <div class="telemetry-cell">
+          <div class="telemetry-label">Cloud cover</div>
+          <div id="stat-cloud" class="telemetry-value">-</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SIMULATOR -->
+    <section id="tab-simulator" role="tabpanel" aria-labelledby="tab-btn-simulator" class="panel hidden">
+      <div class="sim-toolbar">
+        <div class="controls-row">
+          <label for="sim-model-select" class="section-label">Model</label>
+          <select id="sim-model-select" class="control-select">
+            <option value="random_forest">Random Forest (Main)</option>
+            <option value="hist_gradient_boosting">HistGradientBoosting</option>
+            <option value="decision_tree">Decision Tree</option>
+            <option value="logistic_regression">Logistic Regression</option>
+          </select>
+        </div>
+        <div class="controls-row" role="group" aria-label="Quick presets">
+          <button type="button" data-preset="clear" class="btn mono">Clear</button>
+          <button type="button" data-preset="cloudy" class="btn mono">Cloudy</button>
+          <button type="button" data-preset="rain" class="btn mono">Heavy Rain</button>
+        </div>
+      </div>
+
+      <div id="sim-error" class="error-banner hidden" role="alert">
+        <span id="sim-error-text"></span>
+        <button type="button" id="sim-retry-btn" class="btn mono">Retry</button>
+      </div>
+
+      <div class="sim-grid">
+        <form id="sim-form" class="sim-form">
+          <div class="slider-grid">
+            <div>
+              <div class="field-head">
+                <label for="in-temp">Temperature (°C)</label>
+                <span id="val-temp" class="field-val">26.0</span>
+              </div>
+              <input id="in-temp" type="range" min="10" max="42" step="0.5" value="26" />
+            </div>
+
+            <div>
+              <div class="field-head">
+                <label for="in-humidity">Humidity (%)</label>
+                <span id="val-humidity" class="field-val">75</span>
+              </div>
+              <input id="in-humidity" type="range" min="15" max="100" step="1" value="75" />
+            </div>
+
+            <div>
+              <div class="field-head">
+                <label for="in-wind">Wind speed (km/h)</label>
+                <span id="val-wind" class="field-val">8.0</span>
+              </div>
+              <input id="in-wind" type="range" min="0" max="60" step="0.5" value="8" />
+            </div>
+
+            <div>
+              <div class="field-head">
+                <label for="in-cloud">Cloud cover (%)</label>
+                <span id="val-cloud" class="field-val">60</span>
+              </div>
+              <input id="in-cloud" type="range" min="0" max="100" step="1" value="60" />
+            </div>
+
+            <div>
+              <div class="field-head">
+                <label for="in-hour">Hour of day (0-23)</label>
+                <span id="val-hour" class="field-val">14</span>
+              </div>
+              <input id="in-hour" type="range" min="0" max="23" step="1" value="14" />
+            </div>
+
+            <div>
+              <div class="field-head">
+                <label for="in-month">Month (1-12)</label>
+                <span id="val-month" class="field-val">12</span>
+              </div>
+              <input id="in-month" type="range" min="1" max="12" step="1" value="12" />
+            </div>
+          </div>
+
+          <button type="submit" id="sim-submit-btn" class="btn btn-primary">Run Prediction</button>
+        </form>
+
+        <div id="sim-output" class="sim-output" aria-live="polite" aria-busy="false">
+          <div>
+            <h2 class="section-label">Predicted category</h2>
+            <div id="sim-prediction" class="forecast-value ai" style="margin-top: 0.5rem;">-</div>
+            <div id="sim-confidence" class="forecast-sub">Confidence: -</div>
+          </div>
+
+          <div style="border-top: 1px solid var(--hairline); padding-top: 1.25rem;">
+            <h3 class="section-label" style="margin-bottom: 0.85rem;">Class probabilities</h3>
+            <div id="sim-bars" class="bars-list">
+              Set parameters and click Run Prediction to classify.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: METRICS -->
+    <section id="tab-metrics" role="tabpanel" aria-labelledby="tab-btn-metrics" class="panel hidden">
+      <div id="metrics-error" class="error-banner hidden" role="alert">
+        <span id="metrics-error-text"></span>
+        <button type="button" id="metrics-retry-btn" class="btn mono">Retry</button>
+      </div>
+
+      <div class="table-header-row">
+        <h2 class="section-label">4-Model Comparison (Baselines vs Ensembles)</h2>
+        <span class="inline-tag">Chronological 80/20 split</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              <th scope="col">Accuracy</th>
+              <th scope="col">Macro Precision</th>
+              <th scope="col">Macro Recall</th>
+              <th scope="col">Macro F1</th>
+            </tr>
+          </thead>
+          <tbody id="metrics-table-body">
+            <tr><td colspan="5" class="text-muted">Loading evaluation metrics...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="metrics-lower">
+        <div class="metrics-col-left">
+          <div class="cm-head">
+            <h2 class="section-label">Confusion matrix</h2>
+            <div id="cm-toggle-group" class="controls-row" role="group" aria-label="Select model confusion matrix">
+              <button type="button" data-cm-model="random_forest" id="cm-btn-rf" class="btn btn-toggle mono" aria-pressed="true">Random Forest</button>
+              <button type="button" data-cm-model="hist_gradient_boosting" id="cm-btn-hgb" class="btn btn-toggle mono" aria-pressed="false">HistGB</button>
+              <button type="button" data-cm-model="decision_tree" id="cm-btn-dt" class="btn btn-toggle mono" aria-pressed="false">Decision Tree</button>
+              <button type="button" data-cm-model="logistic_regression" id="cm-btn-lr" class="btn btn-toggle mono" aria-pressed="false">LogReg</button>
+            </div>
+          </div>
+          <div id="cm-container" class="table-wrap" style="border-top: 0; border-bottom: 0;"></div>
+        </div>
+
+        <div class="metrics-col-right">
+          <h2 class="section-label">Dataset summary</h2>
+          <dl id="dataset-summary" class="summary-list">
+            <div class="summary-row"><dt>Status</dt><dd>Loading...</dd></div>
+          </dl>
+
+          <div class="fi-block">
+            <h2 class="section-label" style="margin-bottom: 0.85rem;">Random Forest feature importance</h2>
+            <div id="feature-importance" class="bars-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Data Sumber: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika) &amp; Open-Meteo</span>
+      <span>BINUS University | AI Final Project</span>
+    </div>
+  </footer>
+
+  <script>
+    let cachedMetrics = null;
+
+    const VIEW_COPY = {
+      overview: {
+        title: 'Live Malang Weather Intelligence',
+        subtitle: 'Comparing official BMKG forecasts with our Random Forest classifier.',
+      },
+      simulator: {
+        title: 'Manual Weather Simulator',
+        subtitle: 'Test custom atmospheric parameters against the trained Random Forest model.',
+      },
+      metrics: {
+        title: 'Model Evaluation & Benchmarks',
+        subtitle: 'Chronological 80/20 evaluation on historical Malang weather data (Open-Meteo).',
+      },
+    };
+
+    const tabButtons = Array.from(document.querySelectorAll('[role="tab"]'));
+
+    function activateTab(target, focusTab = false) {
+      tabButtons.forEach((btn) => {
+        const active = btn.dataset.tab === target;
+        btn.setAttribute('aria-selected', String(active));
+        btn.tabIndex = active ? 0 : -1;
+        if (active && focusTab) btn.focus();
+      });
+
+      ['overview', 'simulator', 'metrics'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('hidden', name !== target);
+      });
+
+      document.getElementById('overview-controls').classList.toggle('hidden', target !== 'overview');
+      document.getElementById('view-title').textContent = VIEW_COPY[target].title;
+      document.getElementById('view-subtitle').textContent = VIEW_COPY[target].subtitle;
+
+      if (target === 'metrics' && !cachedMetrics) {
+        loadMetrics();
+      }
+    }
+
+    tabButtons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+      btn.addEventListener('keydown', (e) => {
+        let nextIdx = null;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabButtons.length;
+        if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+        if (e.key === 'Home') nextIdx = 0;
+        if (e.key === 'End') nextIdx = tabButtons.length - 1;
+        if (nextIdx !== null) {
+          e.preventDefault();
+          activateTab(tabButtons[nextIdx].dataset.tab, true);
+        }
+      });
+    });
+
+    function setApiStatus(state, label) {
+      const dot = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      dot.className = `status-dot ${state}`;
+      text.textContent = label;
+    }
+
+    async function loadLocations() {
+      const select = document.getElementById('location-select');
+      try {
+        const res = await fetch('/api/locations');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        select.innerHTML = '';
+        data.locations.forEach((loc) => {
+          const opt = document.createElement('option');
+          opt.value = loc.adm4;
+          opt.textContent = `${loc.name}, ${loc.district}`;
+          select.appendChild(opt);
+        });
+        await loadLiveForecast(select.value);
+      } catch (err) {
+        setApiStatus('offline', 'Backend: Offline');
+        showLiveError('Could not load Malang locations from backend. Check if FastAPI is running.');
+      }
+    }
+
+    function showLiveError(msg) {
+      document.getElementById('live-error-text').textContent = msg;
+      document.getElementById('live-error').classList.remove('hidden');
+      document.getElementById('bmkg-live-tag').textContent = 'Offline';
+      document.getElementById('bmkg-live-tag').className = 'inline-tag';
+      document.getElementById('bmkg-desc').textContent = 'Unavailable';
+      document.getElementById('bmkg-sub').textContent = 'No live observation received.';
+      document.getElementById('ai-pred').textContent = '-';
+      document.getElementById('ai-confidence-tag').textContent = 'Confidence: -';
+      document.getElementById('ai-probs-mini').innerHTML = '<li>Waiting for valid parameters.</li>';
+      ['stat-temp', 'stat-humidity', 'stat-wind', 'stat-cloud'].forEach((id) => {
+        document.getElementById(id).textContent = '-';
+      });
+    }
+
+    async function loadLiveForecast(adm4) {
+      const errBox = document.getElementById('live-error');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const select = document.getElementById('location-select');
+
+      errBox.classList.add('hidden');
+      refreshBtn.disabled = true;
+      select.disabled = true;
+      refreshBtn.textContent = 'Loading...';
+
+      document.getElementById('bmkg-desc').textContent = 'Fetching...';
+      document.getElementById('bmkg-sub').textContent = 'Requesting BMKG forecast...';
+      document.getElementById('ai-pred').textContent = 'Running...';
+      ['stat-temp', 'stat-humidity', 'stat-wind', 'stat-cloud'].forEach((id) => {
+        document.getElementById(id).textContent = '...';
+      });
+
+      try {
+        const res = await fetch(`/api/live/${encodeURIComponent(adm4)}`);
+        if (!res.ok) throw new Error(`Backend returned HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.status !== 'ok') {
+          setApiStatus('offline', 'BMKG API: Error');
+          showLiveError(data.message || 'Failed to fetch live BMKG forecast.');
+          return;
+        }
+
+        setApiStatus('online', 'BMKG API: Online');
+        document.getElementById('bmkg-live-tag').textContent = 'Live';
+        document.getElementById('bmkg-live-tag').className = 'inline-tag live';
+
+        document.getElementById('bmkg-desc').textContent = data.bmkg.weather_desc;
+        document.getElementById('bmkg-sub').textContent =
+          `${data.bmkg.weather_desc_en || 'Official BMKG'} | ${data.parameters.local_datetime}`;
+        document.getElementById('bmkg-meta').textContent =
+          `Area: ${data.location.desa || ''}, ${data.location.kecamatan || ''}, ${data.location.kotkab || ''}`;
+
+        document.getElementById('ai-pred').textContent = data.ai.prediction;
+        document.getElementById('ai-confidence-tag').textContent = `Confidence: ${data.ai.confidence}%`;
+
+        document.getElementById('ai-probs-mini').innerHTML = Object.entries(data.ai.probabilities)
+          .map(([cls, p]) => `<li>${cls} <strong>${p}%</strong></li>`)
+          .join('');
+
+        document.getElementById('stat-temp').textContent = `${data.parameters.temp} °C`;
+        document.getElementById('stat-humidity').textContent = `${data.parameters.humidity} %`;
+        document.getElementById('stat-wind').textContent = `${data.parameters.wind_speed} km/h`;
+        document.getElementById('stat-cloud').textContent = `${data.parameters.cloud_cover} %`;
+      } catch (err) {
+        setApiStatus('offline', 'BMKG API: Offline');
+        showLiveError('Network error while contacting backend. Click Retry to try again.');
+      } finally {
+        refreshBtn.disabled = false;
+        select.disabled = false;
+        refreshBtn.textContent = 'Refresh';
+      }
+    }
+
+    document.getElementById('location-select').addEventListener('change', (e) => {
+      loadLiveForecast(e.target.value);
+    });
+    document.getElementById('refresh-btn').addEventListener('click', () => {
+      loadLiveForecast(document.getElementById('location-select').value);
+    });
+    document.getElementById('live-retry-btn').addEventListener('click', () => {
+      loadLiveForecast(document.getElementById('location-select').value);
+    });
+
+    // Simulator sliders
+    const sliderConfig = [
+      ['in-temp', 'val-temp', (v) => Number(v).toFixed(1)],
+      ['in-humidity', 'val-humidity', (v) => String(v)],
+      ['in-wind', 'val-wind', (v) => Number(v).toFixed(1)],
+      ['in-cloud', 'val-cloud', (v) => String(v)],
+      ['in-hour', 'val-hour', (v) => String(v)],
+      ['in-month', 'val-month', (v) => String(v)],
+    ];
+
+    sliderConfig.forEach(([inId, valId, fmt]) => {
+      const input = document.getElementById(inId);
+      const label = document.getElementById(valId);
+      input.addEventListener('input', () => {
+        label.textContent = fmt(input.value);
+      });
+    });
+
+    const PRESETS = {
+      clear:  { temp: 29, humidity: 58, wind: 6,  cloud: 10, hour: 10, month: 8 },
+      cloudy: { temp: 25, humidity: 78, wind: 9,  cloud: 85, hour: 15, month: 5 },
+      rain:   { temp: 22, humidity: 94, wind: 16, cloud: 98, hour: 16, month: 1 },
+    };
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        document.getElementById('in-temp').value = p.temp;
+        document.getElementById('val-temp').textContent = p.temp.toFixed(1);
+        document.getElementById('in-humidity').value = p.humidity;
+        document.getElementById('val-humidity').textContent = String(p.humidity);
+        document.getElementById('in-wind').value = p.wind;
+        document.getElementById('val-wind').textContent = p.wind.toFixed(1);
+        document.getElementById('in-cloud').value = p.cloud;
+        document.getElementById('val-cloud').textContent = String(p.cloud);
+        document.getElementById('in-hour').value = p.hour;
+        document.getElementById('val-hour').textContent = String(p.hour);
+        document.getElementById('in-month').value = p.month;
+        document.getElementById('val-month').textContent = String(p.month);
+        runSimulation();
+      });
+    });
+
+    async function runSimulation() {
+      const submitBtn = document.getElementById('sim-submit-btn');
+      const errBox = document.getElementById('sim-error');
+      const output = document.getElementById('sim-output');
+
+      errBox.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Predicting...';
+      output.setAttribute('aria-busy', 'true');
+
+      const payload = {
+        temp: parseFloat(document.getElementById('in-temp').value),
+        humidity: parseFloat(document.getElementById('in-humidity').value),
+        wind_speed: parseFloat(document.getElementById('in-wind').value),
+        cloud_cover: parseFloat(document.getElementById('in-cloud').value),
+        hour: parseInt(document.getElementById('in-hour').value, 10),
+        month: parseInt(document.getElementById('in-month').value, 10),
+        model: document.getElementById('sim-model-select').value,
+      };
+
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`Prediction failed (HTTP ${res.status})`);
+        const data = await res.json();
+
+        if (data.status !== 'ok') {
+          throw new Error(data.message || 'Model inference returned an error.');
+        }
+
+        const r = data.result;
+        document.getElementById('sim-prediction').textContent = r.prediction;
+        document.getElementById('sim-confidence').textContent =
+          `${r.model_name || 'Random Forest'} | Confidence: ${r.confidence}%`;
+
+        document.getElementById('sim-bars').innerHTML = Object.entries(r.probabilities)
+          .map(([cls, pct]) => `
+            <div>
+              <div class="bar-row-head">
+                <span class="bar-row-name">${cls}</span>
+                <span>${pct.toFixed(1)}%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `)
+          .join('');
+      } catch (err) {
+        document.getElementById('sim-error-text').textContent =
+          err.message || 'Could not reach /api/predict. Ensure the FastAPI server is running.';
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Run Prediction';
+        output.setAttribute('aria-busy', 'false');
+      }
+    }
+
+    document.getElementById('sim-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runSimulation();
+    });
+    document.getElementById('sim-model-select').addEventListener('change', () => {
+      if (document.getElementById('sim-prediction').textContent.trim() !== '-') {
+        runSimulation();
+      }
+    });
+    document.getElementById('sim-retry-btn').addEventListener('click', runSimulation);
+
+    // Metrics tab
+    async function loadMetrics() {
+      const errBox = document.getElementById('metrics-error');
+      const tbody = document.getElementById('metrics-table-body');
+      errBox.classList.add('hidden');
+      tbody.innerHTML = '<tr><td colspan="5" class="text-muted">Loading evaluation metrics...</td></tr>';
+
+      try {
+        const res = await fetch('/api/metrics');
+        if (!res.ok) throw new Error(`Failed to load metrics (HTTP ${res.status})`);
+        cachedMetrics = await res.json();
+        renderMetrics(cachedMetrics);
+      } catch (err) {
+        document.getElementById('metrics-error-text').textContent =
+          err.message || 'Failed to load metrics.json from backend.';
+        errBox.classList.remove('hidden');
+        tbody.innerHTML = '<tr><td colspan="5" class="text-muted">Metrics unavailable.</td></tr>';
+      }
+    }
+
+    document.getElementById('metrics-retry-btn').addEventListener('click', loadMetrics);
+
+    function fmtPct(v) {
+      return `${(v * 100).toFixed(2)}%`;
+    }
+
+    function renderMetrics(m) {
+      const models = Array.isArray(m.models) && m.models.length
+        ? m.models
+        : [
+            { key: 'decision_tree', name: 'Decision Tree', role: 'Baseline', ...m.decision_tree },
+            { key: 'random_forest', name: 'Random Forest', role: 'Main', ...m.random_forest },
+          ];
+      const bestKey = m.best_model || 'random_forest';
+
+      document.getElementById('metrics-table-body').innerHTML = models
+        .map((entry) => {
+          const isBest = entry.key === bestKey;
+          const rowClass = isBest ? ' class="row-highlight"' : '';
+          const nameClass = isBest ? 'text-accent' : 'text-muted';
+          const f1Class = isBest ? ' class="text-emerald"' : '';
+          const accCell = isBest ? `<strong>${fmtPct(entry.accuracy)}</strong>` : fmtPct(entry.accuracy);
+          const roleTag = isBest ? `${entry.role}, best` : entry.role;
+          return `
+            <tr${rowClass}>
+              <td class="${nameClass}">${entry.name} (${roleTag})</td>
+              <td>${accCell}</td>
+              <td>${fmtPct(entry.macro_precision)}</td>
+              <td>${fmtPct(entry.macro_recall)}</td>
+              <td${f1Class}>${fmtPct(entry.macro_f1)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      const ds = m.dataset;
+      document.getElementById('dataset-summary').innerHTML = `
+        <div class="summary-row"><dt>Source</dt><dd>Open-Meteo Archive</dd></div>
+        <div class="summary-row"><dt>Date range</dt><dd>${ds.date_range}</dd></div>
+        <div class="summary-row"><dt>Total samples</dt><dd>${ds.total_rows.toLocaleString()}</dd></div>
+        <div class="summary-row"><dt>Train / test</dt><dd>${ds.train_rows.toLocaleString()} / ${ds.test_rows.toLocaleString()}</dd></div>
+      `;
+
+      document.getElementById('feature-importance').innerHTML = Object.entries(m.feature_importances)
+        .sort((a, b) => b[1] - a[1])
+        .map(([feat, imp]) => `
+          <div>
+            <div class="bar-row-head">
+              <span class="bar-row-name">${feat}</span>
+              <span>${(imp * 100).toFixed(1)}%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill emerald" style="width: ${Math.min(imp * 100, 100)}%"></div>
+            </div>
+          </div>
+        `)
+        .join('');
+
+      renderCM(bestKey);
+    }
+
+    function renderCM(modelKey) {
+      if (!cachedMetrics || !cachedMetrics[modelKey]) return;
+      const labels = cachedMetrics.labels;
+      const matrix = cachedMetrics[modelKey].confusion_matrix;
+      const maxVal = Math.max(...matrix.flat(), 1);
+
+      document.querySelectorAll('[data-cm-model]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.cmModel === modelKey));
+      });
+
+      let html = '<table class="cm-table"><thead><tr><th scope="col">Actual \\ Pred</th>';
+      labels.forEach((l) => { html += `<th scope="col">${l}</th>`; });
+      html += '</tr></thead><tbody>';
+
+      matrix.forEach((row, i) => {
+        html += `<tr><th scope="row">${labels[i]}</th>`;
+        row.forEach((val, j) => {
+          const ratio = val / maxVal;
+          const alpha = (0.08 + ratio * 0.44).toFixed(2);
+          const bg = i === j
+            ? `rgba(79, 70, 229, ${alpha})`
+            : `rgba(255, 255, 255, ${(0.03 + ratio * 0.12).toFixed(2)})`;
+          html += `<td class="cm-cell" style="background:${bg}">${val}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('cm-container').innerHTML = html;
+    }
+
+    document.querySelectorAll('[data-cm-model]').forEach((btn) => {
+      btn.addEventListener('click', () => renderCM(btn.dataset.cmModel));
+    });
+
+    // Init
+    loadLocations();
+  </script>
+</body>
+</html>
